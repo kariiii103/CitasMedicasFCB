@@ -37,8 +37,8 @@ final class PacienteValidator {
                 'regla' => v::stringType()
                     ->notBlank()
                     ->length(v::between(8, 64))
-                    ->regex('/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[#$@*])[\s\S]{8,16}$/'),
-                'mensaje' => 'La contraseña debe tener entre 8 y 16 caracteres, incluir mayúscula, minúscula, número y un símbolo especial.',
+                    ->regex('/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[#$@*])[\s\S]{8,64}$/'),
+                'mensaje' => 'La contraseña debe tener entre 8 y 64 caracteres, incluir mayúscula, minúscula, número y un símbolo especial (#$@*).',
             ],
             'telefono' => [
                 'regla' => v::stringType()
@@ -64,6 +64,43 @@ final class PacienteValidator {
             }
         }
 
+        return $this->validarFechaNacimiento($data, $errores);
+    }
+
+    public function validateUpdate(array $data): array {
+        $errores = [];
+        $permitidos = ['cedula', 'nombre_completo', 'fecha_nacimiento', 'telefono'];
+        $reglas = $this->reglas();
+
+        foreach (array_diff(array_keys($data), $permitidos) as $campo) {
+            $errores[$campo] = 'Este campo no se puede modificar.';
+        }
+        if (array_intersect(array_keys($data), $permitidos) === []) {
+            $errores['body'] = 'Debe indicar al menos un campo válido para modificar.';
+        }
+
+        foreach (array_intersect($permitidos, array_keys($data)) as $campo) {
+            $valor = $data[$campo];
+            if ($campo === 'telefono' && ($valor === null || $valor === "")) {
+                continue;
+            }
+            if ($reglas[$campo]['regla']->validate($valor)->hasFailed()) {
+                $errores[$campo] = $reglas[$campo]['mensaje'];
+            }
+        }
+
+        return $this->validarFechaNacimiento($data, $errores);
+    }
+
+    private function validarFechaNacimiento(array $data, array $errores): array {
+        if (
+            !isset($errores['fecha_nacimiento'])
+            && is_string($data['fecha_nacimiento'] ?? null)
+            && $data['fecha_nacimiento'] > date('Y-m-d')
+        ) {
+            $errores['fecha_nacimiento'] = 'La fecha de nacimiento no puede ser futura.';
+        }
+
         return $errores;
     }
-}
+}

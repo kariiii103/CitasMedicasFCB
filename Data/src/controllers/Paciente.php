@@ -178,6 +178,13 @@ class Paciente {
 /*             var_dump($data); // Debugging line to inspect the parsed body data
             die(); // Stop execution for debugging purposes */
 
+            if (isset($data['cedula'])) {
+                $cedula = trim((string) $data['cedula']);
+                if ($cedula === '' || mb_strlen($cedula) > 20) {
+                    return $this->json($response, ['error' => 'Cédula inválida.'], 422);
+                }
+                $paciente->cedula = $cedula;
+            }
             if (isset($data['nombre_completo'])) {
                 $fullName = trim((string) $data['nombre_completo']);
                 if ($fullName === '' || mb_strlen($fullName) > 150) {
@@ -200,7 +207,14 @@ class Paciente {
                 $paciente->fecha_nacimiento = $birth_date;
             }
 
-            $paciente->save();
+            try {
+                $paciente->save();
+            } catch (QueryException $exception) {
+                if ((int) ($exception->errorInfo[1] ?? 0) === 1062) {
+                    return $this->json($response, ['error' => 'La cédula ya está registrada.'], 409);
+                }
+                throw $exception;
+            }
 
             return $this->json($response, ['data' => $paciente->toArray()], 200);
         }
@@ -216,15 +230,18 @@ class Paciente {
             }
 
             // Verificar si el paciente tiene citas asignadas
-            $citasCount = $eloquent->table('citas')
-                ->where('paciente_id', $paciente->id)
-                ->count();
+            $citas = $eloquent->table('citas')->where('paciente_id', $paciente->id);
 
-            if ($citasCount > 0) {
-                return $this->json($response, ['error' => 'No se puede eliminar el paciente porque tiene citas asignadas.'], 409);
+            if ((clone $citas)->where('estado', 'Programada')->exists()) {
+                return $this->json($response, ['error' => 'No se puede eliminar el paciente porque tiene citas programadas.'], 409);
+            }
+            if ((clone $citas)->where('estado', 'Completada')->exists()) {
+                return $this->json($response, ['error' => 'No se puede eliminar el paciente porque tiene citas atendidas en su historial.'], 409);
             }
 
-            $eloquent->connection()->transaction(static function () use ($paciente): void {
+            $eloquent->connection()->transaction(static function () use ($eloquent, $paciente): void {
+                $eloquent->table('citas')->where('paciente_id', $paciente->id)->delete();
+
                 // Obtener el ID del usuario asociado antes de eliminar el paciente
                 $usuarioId = $paciente->usuario_id;
                 
@@ -253,4 +270,4 @@ class Paciente {
             ->withHeader('Content-Type', 'application/json; charset=utf-8')
             ->withStatus($status);
     }
-}
+}
