@@ -38,6 +38,10 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->delete('/{id}', Paciente::class . ':delete');
     });
     $api->group('/citas', function(RouteCollectorProxy $endpoint) {
+        $endpoint->get('/{id:[0-9]+}', Citas::class . ':read');
+        $endpoint->get('/filter/{offset}/{limit}', Citas::class . ':filter');
+        $endpoint->get('/mis-citas/{id}', Citas::class . ':misCitas');
+        $endpoint->get('/perfil/{id}', Citas::class . ':perfil');
         $endpoint->get('/paciente/{id}', Citas::class . ':readPaciente');
         $endpoint->get('/medico/{id}', Citas::class . ':readMedico');
         $endpoint->post('', Citas::class . ':create');

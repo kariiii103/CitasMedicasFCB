@@ -8,6 +8,7 @@ require __DIR__ . '/../../vendor/autoload.php';
 
 $dotenv = Dotenv\Dotenv::createImmutable('/var/www/html');
 $dotenv->load();
+date_default_timezone_set('America/Costa_Rica');
 
 $container = new Container();
 
@@ -21,4 +22,4 @@ require_once "config.php";
 require_once "conexion.php";
 require_once "eloquent.php";
 
-$app->run();
+$app->run();
