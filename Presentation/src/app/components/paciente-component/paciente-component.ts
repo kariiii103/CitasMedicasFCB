@@ -15,6 +15,7 @@ import { PacienteCreateInput, PacienteModel } from '../../shared/models/paciente
 import { PrintService } from '../../shared/services/print.service';
 import { FrmPaciente } from '../forms/frm-paciente/frm-paciente';
 import { DialogoGeneral } from '../forms/dialogo-general/dialogo-general';
+import { FrmResetPassword } from '../forms/frm-reset-password/frm-reset-password';
 type FilterForm = {
   nombre: string;
   cedula: string;
@@ -153,6 +154,22 @@ export class PacienteComponent implements OnInit {
           this.alertar('error', this.mensajeError(error, 'No se pudo eliminar el paciente'), ' Aceptar ');
         }
       });
+    });
+  }
+  onResetPassw(paciente: PacienteModel) {
+    const dialogRef = this.dialog.open<FrmResetPassword, unknown, boolean>(FrmResetPassword, {
+      width: '50vw',
+      maxWidth: '30rem',
+      data: {
+        usuarioId: paciente.usuario_id,
+        nombre: paciente.nombre_completo
+      },
+      disableClose: true
+    });
+    dialogRef.afterClosed().subscribe((restablecida) => {
+      if (restablecida === true) {
+        this.alertar('check', 'Contraseña restablecida', ' Aceptar ');
+      }
     });
   }
   onPrint(): void {

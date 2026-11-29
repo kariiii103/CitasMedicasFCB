@@ -16,6 +16,7 @@ import { AuthService } from '../../shared/services/auth.service';
 import { PrintService } from '../../shared/services/print.service';
 import { FrmAdministrador } from '../forms/frm-administrador/frm-administrador';
 import { DialogoGeneral } from '../forms/dialogo-general/dialogo-general';
+import { FrmResetPassword } from '../forms/frm-reset-password/frm-reset-password';
 type FilterForm = {
   nombre: string;
 };
@@ -150,6 +151,22 @@ export class AdminComponent implements OnInit {
           this.alertar('error', this.mensajeError(error, 'No se pudo eliminar el administrativo'), ' Aceptar ');
         }
       });
+    });
+  }
+  onResetPassw(administrador: AdministradorModel) {
+    const dialogRef = this.dialog.open<FrmResetPassword, unknown, boolean>(FrmResetPassword, {
+      width: '50vw',
+      maxWidth: '30rem',
+      data: {
+        usuarioId: administrador.usuario_id,
+        nombre: administrador.nombre_completo
+      },
+      disableClose: true
+    });
+    dialogRef.afterClosed().subscribe((restablecida) => {
+      if (restablecida === true) {
+        this.alertar('check', 'Contraseña restablecida', ' Aceptar ');
+      }
     });
   }
   onPrint(): void {
