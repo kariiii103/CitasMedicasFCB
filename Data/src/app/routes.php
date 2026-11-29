@@ -44,6 +44,10 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->put('/{id}', Administrador::class . ':update');
         $endpoint->delete('/{id}', Administrador::class . ':delete');
     });
+    $api->group('/usuarios', function(RouteCollectorProxy $endpoint) {
+        $endpoint->patch('/password/{id}', Usuario::class . ':changePassword');
+        $endpoint->patch('/reset-password/{id}', Usuario::class . ':resetPassword');
+    });
     $api->group('/citas', function(RouteCollectorProxy $endpoint) {
         $endpoint->get('/{id:[0-9]+}', Citas::class . ':read');
         $endpoint->get('/filter/{offset}/{limit}', Citas::class . ':filter');

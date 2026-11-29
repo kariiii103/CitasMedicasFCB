@@ -54,6 +54,7 @@ class Medico {
         $query = MedicoModel::query()
             ->select([
                 'medicos.id',
+                'medicos.usuario_id',
                 'medicos.nombre_completo',
                 'medicos.especialidad_id',
                 'especialidades.nombre as especialidad_nombre',
@@ -271,4 +272,4 @@ class Medico {
             ->withHeader('Content-Type', 'application/json; charset=utf-8')
             ->withStatus($status);
     }
-}
+}
