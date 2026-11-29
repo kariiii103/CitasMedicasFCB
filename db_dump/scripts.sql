@@ -55,6 +55,7 @@ CREATE TABLE citas (
     medico_id INT NOT NULL,
     fecha_hora DATETIME NOT NULL,
     estado ENUM('Programada', 'Completada', 'Cancelada') DEFAULT 'Programada',
+    motivo VARCHAR(500),
     -- 1 solo cuando la cita está Programada; NULL en otro caso (UNIQUE admite varios NULL),
     -- así un horario cancelado o completado puede volver a agendarse
     slot_activo TINYINT GENERATED ALWAYS AS (IF(estado = 'Programada', 1, NULL)) STORED,
