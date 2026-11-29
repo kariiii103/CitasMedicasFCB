@@ -55,14 +55,14 @@ CREATE TABLE citas (
     medico_id INT NOT NULL,
     fecha_hora DATETIME NOT NULL,
     estado ENUM('Programada', 'Completada', 'Cancelada') DEFAULT 'Programada',
-    motivo TEXT,
     -- 1 solo cuando la cita está Programada; NULL en otro caso (UNIQUE admite varios NULL),
     -- así un horario cancelado o completado puede volver a agendarse
     slot_activo TINYINT GENERATED ALWAYS AS (IF(estado = 'Programada', 1, NULL)) STORED,
     FOREIGN KEY (paciente_id) REFERENCES pacientes(id),
     FOREIGN KEY (medico_id) REFERENCES medicos(id),
     -- evita dos citas programadas del mismo médico a la misma hora (incluso con peticiones simultáneas)
-    UNIQUE KEY uq_cita_medico_horario (medico_id, fecha_hora, slot_activo)
+    UNIQUE KEY uq_cita_medico_horario (medico_id, fecha_hora, slot_activo),
+    UNIQUE KEY uq_cita_paciente_horario (paciente_id, fecha_hora, slot_activo)
 );
 
 -- Procedimiento Almacenado: Agendar Cita con validación
@@ -71,11 +71,12 @@ CREATE PROCEDURE sp_crear_cita(
     IN p_paciente_id INT,
     IN p_medico_id INT,
     IN p_fecha_hora DATETIME,
-    IN p_motivo TEXT,
+    IN p_motivo VARCHAR(500),
     OUT p_resultado VARCHAR(100)
 )
 BEGIN
     DECLARE v_existe INT;
+    DECLARE v_existe_paciente INT;
 
     -- Verificar que el médico no tenga otra cita en esa hora exacta
     SELECT COUNT(*) INTO v_existe 
@@ -84,8 +85,16 @@ BEGIN
       AND fecha_hora = p_fecha_hora 
       AND estado = 'Programada';
 
+    SELECT COUNT(*) INTO v_existe_paciente 
+    FROM citas 
+    WHERE paciente_id = p_paciente_id 
+      AND fecha_hora = p_fecha_hora 
+      AND estado = 'Programada';
+
     IF v_existe > 0 THEN
         SET p_resultado = 'Error: El médico ya tiene una cita en ese horario.';
+    ELSEIF v_existe_paciente > 0 THEN
+        SET p_resultado = 'Error: El paciente ya tiene una cita en ese horario.';
     ELSE
         INSERT INTO citas (paciente_id, medico_id, fecha_hora, motivo)
         VALUES (p_paciente_id, p_medico_id, p_fecha_hora, p_motivo);
@@ -132,9 +141,32 @@ insert into especialidades (nombre) values ('Cardiología');
 insert into especialidades (nombre) values ('Dermatología');
 insert into especialidades (nombre) values ('Pediatría');
 
+insert into usuarios (id, username, password, rol_id) values
+(1, 'admin', '$2y$10$SusCmJJf6B109m20VDyDzuL0q8kzFvqkJ0H.fvk.iAl/ZtfNdjmBK', 1),
+(2, 'admin2', '$2y$10$SusCmJJf6B109m20VDyDzuL0q8kzFvqkJ0H.fvk.iAl/ZtfNdjmBK', 1),
+(3, 'mperez', '$2y$10$sRfzKAC/R5pAiw0vzhoOnOtSlz04GvSvpuYpdjxxY.Pk7U0gn6joa', 2),
+(4, 'dlopez', '$2y$10$sRfzKAC/R5pAiw0vzhoOnOtSlz04GvSvpuYpdjxxY.Pk7U0gn6joa', 2),
+(5, 'ajimenez', '$2y$10$0Ox89qG3/T1QS1cTNwTxk.YXs7CpK5XuR9gVkhydwgj0iCB3JKFFe', 3),
+(6, 'bmora', '$2y$10$0Ox89qG3/T1QS1cTNwTxk.YXs7CpK5XuR9gVkhydwgj0iCB3JKFFe', 3);
 
--- insert into medicos (especialidad_id, nombre_completo, licencia, telefono) 
+insert into administradores (id, usuario_id, nombre_completo) values
+(1, 1, 'Ana Rodríguez Solís'),
+(2, 2, 'Carlos Vargas Mora');
 
--- values (1, 'Dr. Juan Pérez', 'LIC12345', '555-1234'),
---        (2, 'Dra. María López', 'LIC67890', '555-5678'),
---       (3, 'Dr. Carlos Gómez', 'LIC54321', '555-9876');
+insert into medicos (id, usuario_id, especialidad_id, nombre_completo, licencia, telefono) values
+(1, 3, 1, 'Mario Pérez Castro', 'LIC-10001', '8888-1001'),
+(2, 4, 2, 'Diana López Rojas', 'LIC-10002', '8888-1002');
+
+insert into pacientes (id, usuario_id, cedula, nombre_completo, fecha_nacimiento, telefono) values
+(1, 5, '701230456', 'Andrea Jiménez Brenes', '1995-04-12', '8777-2001'),
+(2, 6, '702340567', 'Bryan Mora Quesada', '1988-09-30', '8777-2002');
+
+insert into citas (paciente_id, medico_id, fecha_hora, estado, motivo) values
+(1, 1, DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 3 DAY), '%Y-%m-%d 09:00:00'), 'Programada', 'Control de presión arterial'),
+(2, 1, DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 3 DAY), '%Y-%m-%d 10:00:00'), 'Programada', 'Dolor en el pecho'),
+(1, 2, DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 7 DAY), '%Y-%m-%d 14:00:00'), 'Programada', NULL),
+(2, 2, DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 3 HOUR), '%Y-%m-%d %H:00:00'), 'Programada', 'Revisión de lunar'),
+(1, 1, DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 DAY), '%Y-%m-%d 08:00:00'), 'Programada', 'Chequeo anual'),
+(2, 1, DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 10 DAY), '%Y-%m-%d 11:00:00'), 'Completada', 'Consulta por arritmia'),
+(1, 2, DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 5 DAY), '%Y-%m-%d 15:00:00'), 'Cancelada', 'Control de acné'),
+(2, 2, DATE_FORMAT(DATE_ADD(NOW(), INTERVAL 5 DAY), '%Y-%m-%d 16:00:00'), 'Cancelada', NULL);
