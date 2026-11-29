@@ -17,6 +17,7 @@ require __DIR__ . '/../../vendor/autoload.php';
 
 $dotenv = Dotenv\Dotenv::createImmutable('/var/www/html');
 $dotenv->load();
+date_default_timezone_set('America/Costa_Rica');
 
 $container = new Container();
 
@@ -78,4 +79,4 @@ $app->add(function (Request $request, RequestHandlerInterface $handler) use ($ap
 		->withHeader('Vary', 'Origin');
 });
 
-$app->run();
+$app->run();

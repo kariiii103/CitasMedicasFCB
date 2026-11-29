@@ -94,7 +94,7 @@ final class CitasValidatorTest extends TestCase
         return [
             'paciente_id' => 1,
             'medico_id' => 2,
-            'fecha_hora' => '2026-10-15 10:00:00',
+            'fecha_hora' => '2030-10-15 10:00:00',
             'motivo' => 'Consulta general',
         ];
     }

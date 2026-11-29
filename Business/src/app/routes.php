@@ -17,6 +17,7 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->put('/{id}', Medico::class . ':update');
         $endpoint->delete('/{id}', Medico::class . ':delete');
     })->add(new RoleMiddleware([RoleMiddleware::ADMIN]));
+
     $api->group('/pacientes', function(RouteCollectorProxy $endpoint) {
         $endpoint->get('[/{id}]', Paciente::class . ':read');
         $endpoint->get('/filter/{offset}/{limit}', Paciente::class . ':filter');
@@ -24,14 +25,28 @@ $app->group('/api', function(RouteCollectorProxy $api) {
         $endpoint->put('/{id}', Paciente::class . ':update');
         $endpoint->delete('/{id}', Paciente::class . ':delete');
     })->add(new RoleMiddleware([RoleMiddleware::ADMIN]));
+
     $api->group('/citas', function(RouteCollectorProxy $endpoint) {
+        $endpoint->get('/filter/{offset}/{limit}', Citas::class . ':filter')
+            ->add(new RoleMiddleware([RoleMiddleware::ADMIN]));
+        $endpoint->get('/mis-citas', Citas::class . ':misCitas')
+            ->add(new RoleMiddleware([RoleMiddleware::MEDICO, RoleMiddleware::PACIENTE]));
         $endpoint->get('/paciente/{id}', Citas::class . ':readPaciente')
             ->add(new RoleMiddleware([RoleMiddleware::ADMIN, RoleMiddleware::PACIENTE]));
+
         $endpoint->get('/medico/{id}', Citas::class . ':readMedico')
             ->add(new RoleMiddleware([RoleMiddleware::ADMIN, RoleMiddleware::MEDICO]));
+
         $endpoint->post('', Citas::class . ':create')
             ->add(new RoleMiddleware([RoleMiddleware::ADMIN]));
+            
         $endpoint->put('/{id}', Citas::class . ':update')
+            ->add(new RoleMiddleware([RoleMiddleware::ADMIN]));
+        $endpoint->patch('/cancel/{id}', Citas::class . ':cancel')
+            ->add(new RoleMiddleware([RoleMiddleware::ADMIN, RoleMiddleware::PACIENTE]));
+        $endpoint->patch('/estado/{id}', Citas::class . ':updateEstado')
+            ->add(new RoleMiddleware([RoleMiddleware::ADMIN, RoleMiddleware::MEDICO]));
+        $endpoint->delete('/{id}', Citas::class . ':delete')
             ->add(new RoleMiddleware([RoleMiddleware::ADMIN]));
     });
 });
