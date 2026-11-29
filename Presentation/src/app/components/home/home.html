@@ -1,1 +1,19 @@
-<p>home works!</p>
+<mat-card class="bg-black max-w-3xl mx-auto" appearance="outlined">
+<div class="p-6 bg-white border-4 border-gray-200 rounded-lg shadow-sm">
+  <mat-card-header class="bg-gray-200 h-13 justify-center">
+    <mat-card-title class="font-extrabold! text-[1.5rem]!">Bienvenido, {{ authService.userActualS().username }}</mat-card-title>
+  </mat-card-header>
+  <mat-card-content class="py-6! text-center">
+    <p class="mb-6">Ingresó con el rol <strong>{{ nombreRol() }}</strong>.</p>
+    <div class="flex flex-wrap justify-center gap-3">
+      <a mat-flat-button routerLink="/cita"><mat-icon>calendar_month</mat-icon> {{ esAdmin() ? 'Gestión de citas' : 'Mis citas' }}</a>
+      @if (esAdmin()) {
+        <a mat-stroked-button routerLink="/medico"><mat-icon>group</mat-icon> Médicos</a>
+        <a mat-stroked-button routerLink="/paciente"><mat-icon>person</mat-icon> Pacientes</a>
+        <a mat-stroked-button routerLink="/admin"><mat-icon>admin_panel_settings</mat-icon> Administrativos</a>
+      }
+      <a mat-stroked-button routerLink="/changePassw"><mat-icon>key</mat-icon> Cambiar contraseña</a>
+    </div>
+  </mat-card-content>
+</div>
+</mat-card>
